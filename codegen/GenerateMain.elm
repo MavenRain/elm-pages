@@ -404,15 +404,38 @@ otherFile routes phaseString routesWithEphemeral =
                                 defaultCaseView =
                                     Elm.record
                                         [ ( "view"
-                                          , Elm.fn Elm.Arg.ignore
-                                                (\_ ->
-                                                    Elm.record
-                                                        [ ( "title", Elm.string "Page not found" )
-                                                        , ( "body"
-                                                          , [ Gen.Html.div [] [ Gen.Html.text "This page could not be found." ] ]
-                                                                |> Elm.list
-                                                          )
-                                                        ]
+                                          , Elm.fn (Elm.Arg.var "model")
+                                                (\model ->
+                                                    Elm.Let.letIn
+                                                        (\( errorPageModel, _ ) ->
+                                                            Elm.apply
+                                                                (Gen.Shared.values_.template
+                                                                    |> Elm.get "view"
+                                                                )
+                                                                [ globalData
+                                                                , page
+                                                                , model |> Elm.get "global"
+                                                                , Elm.fn (Elm.Arg.var "myMsg")
+                                                                    (\myMsg ->
+                                                                        Gen.PagesMsg.fromMsg
+                                                                            (Elm.apply (Elm.val "MsgGlobal") [ myMsg ])
+                                                                    )
+                                                                , Gen.View.call_.map
+                                                                    (Elm.functionReduced "myMsg"
+                                                                        (\myMsg ->
+                                                                            Gen.PagesMsg.fromMsg
+                                                                                (Elm.apply (Elm.val "MsgErrorPage____") [ myMsg ])
+                                                                        )
+                                                                    )
+                                                                    (Gen.ErrorPage.call_.view
+                                                                        Gen.ErrorPage.values_.notFound
+                                                                        errorPageModel
+                                                                    )
+                                                                ]
+                                                        )
+                                                        |> Elm.Let.tuple "errorPageModel" "errorPageEffect"
+                                                            (Gen.ErrorPage.init Gen.ErrorPage.values_.notFound)
+                                                        |> Elm.Let.toExpression
                                                 )
                                           )
                                         , ( "head"
